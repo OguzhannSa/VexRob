@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="vexRob">
+<link rel="manifest" href='data:application/manifest+json,{"name":"vexRob","short_name":"vexRob","display":"standalone","background_color":"%230b0f12","theme_color":"%230b0f12","orientation":"portrait"}'>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Crect x='14' y='22' width='14' height='20' rx='6' fill='%235cf0dd'/%3E%3Crect x='36' y='22' width='14' height='20' rx='6' fill='%235cf0dd'/%3E%3C/svg%3E">
+<title>vexRob</title>
+<style>
+  :root{
+    --bg:#0b0f12; --panel:#141a1f; --panel-hi:#1d262c;
+    --edge:#2b353d; --edge-soft:#212a31; --screen:#000;
+    --phosphor:#5cf0dd; --text:#c9d4da; --text-dim:#6d7a82; --accent:#5cf0dd;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{
+    background:radial-gradient(120% 80% at 50% -10%, #10171c 0%, var(--bg) 60%) fixed, var(--bg);
+    color:var(--text);
+    font-family:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    display:flex;flex-direction:column;align-items:center;
+    padding:calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+    min-height:100%;gap:14px;
+  }
+  header{width:100%;max-width:460px;display:flex;justify-content:space-between;align-items:flex-end;}
+  .brand .eyebrow{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--accent);opacity:.85;}
+  .brand h1{margin:0;font-size:20px;font-weight:600;letter-spacing:.01em;font-family:system-ui,-apple-system,sans-serif;}
+  .status{font-size:10px;letter-spacing:.06em;color:var(--text-dim);text-align:right;max-width:150px;}
+  .status.live{color:var(--accent);}
+  .status.err{color:var(--danger);}
+
+  .device{
+    width:100%;max-width:460px;position:relative;
+    background:linear-gradient(180deg,#1a2228,#0f1519);
+    border:1px solid var(--edge);border-radius:24px;padding:16px;
+    box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 18px 40px -20px #000;
+  }
+  .device::before{content:"vexRob";position:absolute;top:16px;right:20px;font-size:9px;letter-spacing:.34em;color:var(--text-dim);opacity:.6;}
+  .led{position:absolute;top:19px;left:20px;width:7px;height:7px;border-radius:50%;background:#33424a;transition:.3s;}
+  .led.on{background:var(--accent);box-shadow:0 0 10px var(--accent);}
+  .screen-wrap{margin-top:26px;background:var(--screen);border-radius:16px;border:1px solid #000;
+    box-shadow:0 0 0 3px #0a0e11, 0 8px 24px -12px #000 inset;overflow:hidden;aspect-ratio:2/1;position:relative;}
+  canvas#eyes{display:block;width:100%;height:100%;}
+  .cam{position:absolute;right:10px;bottom:10px;width:78px;height:104px;border-radius:10px;overflow:hidden;
+    border:1px solid var(--edge);background:#000;opacity:0;transform:translateY(6px);transition:.25s;pointer-events:none;}
+  .cam.show{opacity:.92;transform:none;}
+  .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+  .cam .tag{position:absolute;top:0;left:0;right:0;font-size:7px;letter-spacing:.12em;text-align:center;
+    background:rgba(0,0,0,.5);color:var(--accent);padding:2px 0;}
+
+  .panel{width:100%;max-width:460px;display:flex;flex-direction:column;gap:11px;}
+  .primary{
+    appearance:none;font-family:inherit;cursor:pointer;width:100%;
+    font-size:13px;letter-spacing:.06em;color:#04110f;font-weight:700;
+    background:linear-gradient(180deg,#6ff3e2,#3fd9c6);border:none;border-radius:13px;
+    padding:15px;min-height:52px;box-shadow:0 8px 22px -10px var(--accent);
+    transition:transform .05s,opacity .2s;
+  }
+  .primary:active{transform:translateY(1px);}
+  .primary.stop{background:linear-gradient(180deg,#2a343c,#1c242b);color:var(--text);box-shadow:none;border:1px solid var(--edge);}
+  .group-label{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--text-dim);margin:2px 2px -3px;}
+  .row{display:grid;gap:8px;grid-template-columns:repeat(2,1fr);}
+  button.btn{
+    appearance:none;cursor:pointer;font-family:inherit;font-size:11px;letter-spacing:.03em;color:var(--text);
+    background:linear-gradient(180deg,var(--panel-hi),var(--panel));border:1px solid var(--edge-soft);
+    border-radius:11px;padding:12px 6px;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    transition:border-color .15s,box-shadow .15s,transform .05s,color .15s;
+  }
+  button.btn:active{transform:translateY(1px);}
+  button.btn .fn{font-size:8px;color:var(--text-dim);letter-spacing:.02em;}
+  button.btn.on{border-color:var(--accent);color:#eafffb;box-shadow:0 0 0 1px var(--accent),0 0 16px -4px var(--accent);}
+  button.btn.on .fn{color:var(--accent);opacity:.8;}
+
+  .hint{width:100%;max-width:460px;font-size:11px;line-height:1.55;color:var(--text-dim);border-top:1px solid var(--edge-soft);padding-top:12px;}
+  .hint b{color:var(--text);font-weight:600;}
+  .hint code{color:var(--accent);background:#0f1519;padding:1px 5px;border-radius:5px;font-size:10.5px;}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="eyebrow">CRYVEX · vex robotics</div>
+      <h1>vexRob</h1>
+    </div>
+    <div class="status" id="status">kamera kapalı</div>
+  </header>
+
+  <div class="device">
+    <div class="led" id="led"></div>
+    <div class="screen-wrap">
+      <canvas id="eyes"></canvas>
+      <div class="cam" id="camBox"><div class="tag">CANLI</div><video id="video" playsinline muted></video></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <button class="primary" id="camBtn">Kamerayı başlat</button>
+
+    <div class="group-label">Davranış</div>
+    <div class="row">
+      <button class="btn on" data-tog="track">Yüzü takip et<span class="fn">head tracking</span></button>
+      <button class="btn on" data-tog="react">Tepki ver<span class="fn">smile / blink</span></button>
+      <button class="btn" data-tog="mirror">Yönü çevir<span class="fn">mirror</span></button>
+      <button class="btn" data-tog="preview">Kamera önizleme<span class="fn">thumbnail</span></button>
+    </div>
+
+    <div class="group-label">Elle dene · kamera olmadan</div>
+    <div class="row">
+      <button class="btn act" data-act="happy">Mutlu<span class="fn">setMood(HAPPY)</span></button>
+      <button class="btn act" data-act="blink">Göz kırp<span class="fn">blink()</span></button>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">
+    <b>Kamera açılmıyorsa:</b> sayfa <b>HTTPS</b> üzerinden açılmalı. Yüzünü sağa-sola oynat → gözler seni takip eder. Gülümse → gülümser. Sen göz kırp → o da kırpar. Yön ters gelirse <code>Yönü çevir</code>.
+  </div>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.20";
+
+const VER="0.10.20";
+const $=id=>document.getElementById(id);
+const eyes=$('eyes'), ctx=eyes.getContext('2d');
+const video=$('video'), statusEl=$('status'), led=$('led'), camBtn=$('camBtn'), camBox=$('camBox');
+let W=0,H=0,DPR=1;
+
+function resize(){
+  const r=eyes.getBoundingClientRect();
+  DPR=Math.min(window.devicePixelRatio||1,3);
+  W=r.width;H=r.height;eyes.width=Math.round(W*DPR);eyes.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener('resize',resize);
+
+const S={
+  color:'#5cf0dd', openness:1, openTarget:1,
+  wHappy:0,wTired:0,wAngry:0, moodTarget:'default',
+  look:{x:0,y:0}, lookT:{x:0,y:0},
+  curio:0, curioT:0,
+  laughT:0,
+  autoblink:true, nextBlink:2,
+  track:true, react:true, mirror:false, preview:false,
+  camOn:false, faceSeen:false, lastFace:0, searchT:0,
+};
+
+function setStatus(t,cls){statusEl.textContent=t;statusEl.className='status'+(cls?' '+cls:'');}
+
+function lerp(a,b,t){return a+(b-a)*t;}
+function roundRect(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function drawEye(cx,cy,w,fullH,isLeft){
+  const h=Math.max(2,fullH*S.openness), r=Math.min(w*0.32,h*0.5), x=cx-w/2,y=cy-h/2;
+  ctx.fillStyle=S.color; roundRect(x,y,w,h,r); ctx.fill();
+  ctx.fillStyle='#000';
+  if(S.wHappy>0.01){const cr=w*0.95,lift=h*0.65*S.wHappy;ctx.beginPath();ctx.arc(cx,y+h+cr-lift,cr,0,Math.PI*2);ctx.fill();}
+  if(S.wTired>0.01){const d=h*0.9*S.wTired;ctx.beginPath();ctx.moveTo(x-2,y-2);ctx.lineTo(x+w+2,y-2);
+    ctx.lineTo(x+w+2,isLeft?y-2:y+d);ctx.lineTo(x-2,isLeft?y+d:y-2);ctx.closePath();ctx.fill();}
+  if(S.wAngry>0.01){const d=h*0.9*S.wAngry;ctx.beginPath();ctx.moveTo(x-2,y-2);ctx.lineTo(x+w+2,y-2);
+    ctx.lineTo(x+w+2,isLeft?y+d:y-2);ctx.lineTo(x-2,isLeft?y-2:y+d);ctx.closePath();ctx.fill();}
+}
+function moodTargets(){return{happy:S.moodTarget==='happy'?1:0,tired:S.moodTarget==='tired'?1:0,angry:S.moodTarget==='angry'?1:0};}
+function triggerBlink(){S.openTarget=0.06;}
+
+let last=performance.now();
+function render(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  const mt=moodTargets(),s=Math.min(1,dt*10);
+  S.wHappy=lerp(S.wHappy,mt.happy,s);S.wTired=lerp(S.wTired,mt.tired,s);S.wAngry=lerp(S.wAngry,mt.angry,s);
+
+  if(S.autoblink && !S.camOn){S.nextBlink-=dt;if(S.nextBlink<=0){triggerBlink();S.nextBlink=2+Math.random()*3.5;}}
+  if(S.camOn && !S.faceSeen){
+    S.searchT-=dt;
+    if(S.searchT<=0){S.lookT.x=(Math.random()*2-1)*0.8;S.lookT.y=(Math.random()*2-1)*0.4;S.searchT=0.9+Math.random()*1.1;}
+  }
+
+  S.openness=lerp(S.openness,S.openTarget,Math.min(1,dt*14));
+  if(S.openTarget<0.5 && S.openness<0.15)S.openTarget=1;
+  S.look.x=lerp(S.look.x,S.lookT.x,Math.min(1,dt*9));
+  S.look.y=lerp(S.look.y,S.lookT.y,Math.min(1,dt*9));
+  S.curio=lerp(S.curio,S.curioT,Math.min(1,dt*6));
+
+  let oy=0,squash=1;
+  if(S.laughT>0){S.laughT-=dt;oy=Math.sin(now/1000*22)*(H*0.05);squash=0.88;if(S.laughT<0)S.laughT=0;}
+
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
+  const eyeW=W*0.26*(1+S.curio*0.12);
+  const fullH=H*0.5*squash*(1+S.curio*0.18);
+  const gap=W*0.10;
+  const baseY=H*0.5+S.look.y*(H*0.14)+oy;
+  const lookX=S.look.x*(W*0.11);
+  ctx.save();ctx.shadowColor=S.color;ctx.shadowBlur=W*0.02;
+  drawEye(W*0.5-gap/2-eyeW/2+lookX,baseY,eyeW,fullH,true);
+  drawEye(W*0.5+gap/2+eyeW/2+lookX,baseY,eyeW,fullH,false);
+  ctx.restore();
+  requestAnimationFrame(render);
+}
+
+let landmarker=null, running=false, lastVideoTime=-1;
+
+async function initModel(){
+  setStatus('model yükleniyor…');
+  const resolver=await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`);
+  const opts={
+    baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},
+    outputFaceBlendshapes:true, runningMode:"VIDEO", numFaces:1
+  };
+  try{landmarker=await FaceLandmarker.createFromOptions(resolver,opts);}
+  catch(e){opts.baseOptions.delegate="CPU";landmarker=await FaceLandmarker.createFromOptions(resolver,opts);}
+}
+
+async function startCamera(){
+  try{
+    setStatus('kamera izni…');
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
+    video.srcObject=stream; await video.play();
+    if(!landmarker) await initModel();
+    S.camOn=true; running=true; led.classList.add('on');
+    camBtn.textContent='Kamerayı durdur'; camBtn.classList.add('stop');
+    setStatus('yüz aranıyor…','live'); loopDetect();
+  }catch(e){
+    console.error(e);
+    if(e && e.name==='NotAllowedError') setStatus('kamera reddedildi','err');
+    else setStatus('kamera/model açılamadı — HTTPS gerekli','err');
+    $('hint').innerHTML='<b>Açılmadı.</b> Kamera yalnızca <b>HTTPS</b> üzerinden çalışır. Sayfayı GitHub Pages / Netlify gibi bir HTTPS adresten aç. O zamana kadar alttaki elle dene butonları çalışır.';
+  }
+}
+function stopCamera(){
+  running=false;S.camOn=false;S.faceSeen=false;led.classList.remove('on');
+  const st=video.srcObject;if(st)st.getTracks().forEach(t=>t.stop());video.srcObject=null;
+  S.lookT.x=0;S.lookT.y=0;S.curioT=0;S.moodTarget='default';
+  camBtn.textContent='Kamerayı başlat';camBtn.classList.remove('stop');setStatus('kamera kapalı');
+}
+
+function scoreOf(cats,name){const c=cats.find(k=>k.categoryName===name);return c?c.score:0;}
+
+function loopDetect(){
+  if(!running)return;
+  if(video.currentTime!==lastVideoTime && landmarker){
+    lastVideoTime=video.currentTime;
+    let res=null; try{res=landmarker.detectForVideo(video,performance.now());}catch(e){}
+    if(res && res.faceLandmarks && res.faceLandmarks.length){
+      S.faceSeen=true;S.lastFace=performance.now();
+      const lm=res.faceLandmarks[0];
+      let minX=1,maxX=0,minY=1,maxY=0;
+      for(const p of lm){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x;if(p.y<minY)minY=p.y;if(p.y>maxY)maxY=p.y;}
+      const cX=(minX+maxX)/2, cY=(minY+maxY)/2, size=maxX-minX;
+      if(S.track){
+        let lx=(cX-0.5)*2.4; if(!S.mirror)lx=-lx;
+        S.lookT.x=Math.max(-1,Math.min(1,lx));
+        S.lookT.y=Math.max(-1,Math.min(1,(cY-0.46)*2.2));
+      }
+      S.curioT=Math.max(0,Math.min(1,(size-0.34)/0.22));
+      if(S.react && res.faceBlendshapes && res.faceBlendshapes.length){
+        const cats=res.faceBlendshapes[0].categories;
+        const smile=(scoreOf(cats,'mouthSmileLeft')+scoreOf(cats,'mouthSmileRight'))/2;
+        const blink=(scoreOf(cats,'eyeBlinkLeft')+scoreOf(cats,'eyeBlinkRight'))/2;
+        const brow=(scoreOf(cats,'browDownLeft')+scoreOf(cats,'browDownRight'))/2;
+        if(smile>0.32) S.moodTarget='happy';
+        else if(brow>0.55) S.moodTarget='angry';
+        else S.moodTarget='default';
+        if(smile>0.62 && S.laughT<=0) S.laughT=1.0;
+        if(blink>0.55) triggerBlink();
+        setStatus(smile>0.32?'gülümsüyorsun 🙂':'yüz bulundu','live');
+      }else setStatus('yüz bulundu','live');
+    }else{
+      if(performance.now()-S.lastFace>800){S.faceSeen=false;S.moodTarget='default';S.curioT=0;setStatus('yüz aranıyor…','live');}
+    }
+  }
+  requestAnimationFrame(loopDetect);
+}
+
+camBtn.onclick=()=>{S.camOn?stopCamera():startCamera();};
+document.querySelectorAll('[data-tog]').forEach(b=>{
+  b.onclick=()=>{const t=b.dataset.tog;const on=!b.classList.contains('on');b.classList.toggle('on',on);
+    S[t]=on;
+    if(t==='preview')camBox.classList.toggle('show',on);
+    if(t==='track' && !on){S.lookT.x=0;S.lookT.y=0;}
+  };
+});
+document.querySelectorAll('.act').forEach(b=>{
+  b.onclick=()=>{const a=b.dataset.act;
+    if(a==='blink')triggerBlink();
+    if(a==='happy'){S.moodTarget='happy';S.laughT=0.9;setTimeout(()=>{if(!S.camOn)S.moodTarget='default';},1400);}
+  };
+});
+eyes.addEventListener('touchstart',e=>{e.preventDefault();if(S.camOn)return;const r=eyes.getBoundingClientRect();
+  const p=e.touches[0];S.lookT.x=Math.max(-1,Math.min(1,((p.clientX-r.left)/r.width-0.5)*2));
+  S.lookT.y=Math.max(-1,Math.min(1,((p.clientY-r.top)/r.height-0.5)*2));},{passive:false});
+
+resize();requestAnimationFrame(render);
+</script>
+</body>
+</html>
